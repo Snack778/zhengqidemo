@@ -40,7 +40,7 @@
     $('.dispatch strong').textContent=done?dispatchLabel(c):needsManual(c)?'承办待判定 · 提交后转派单员':'建议派至　市排水管理处';
     $('.dispatch p').textContent='依据：'+(c.dispatchRule||(cats[c.category_codes[0]]||'未分类')+' · 演示权责规则');
     $('.dispatch .sla strong').textContent=c.dispatchDeadline||'24 小时';
-    $('.footnote').textContent=done&&c.dispatchState==='awaiting'?'工单已提交 · 等待派单员选择承办单位':!done&&needsManual(c)?'泵站运行与排水处置职责需人工判定，提交后进入派单员待办':done?(c.urgency==='特急'?'已派出 · 已同步特急知晓标记（值班长页面待接入）':'已派出 · 本页提交完成'):c.urgency==='特急'?'提交后自动派出，同时标记为值班长待知晓':'核对无误后提交，工单将自动派出';
+    $('.footnote').textContent=done&&c.dispatchState==='awaiting'?'工单已提交 · 等待派单员选择承办单位':!done&&needsManual(c)?'泵站运行与排水处置职责需人工判定，提交后进入派单员待办':done?(c.urgency==='特急'?'已派出 · 已同步特急知晓标记':'已派出 · 本页提交完成'):c.urgency==='特急'?'提交后自动派出，同时标记为值班长待知晓':'核对无误后提交，工单将自动派出';
     $('#submit').disabled=!!done;$('#submit').textContent=done?(c.dispatchState==='awaiting'?'已提交 · 待人工判定':'已提交 · 已派出'):'确认并提交工单';
     const steps=document.querySelectorAll('.step');steps[2].classList.toggle('current',!done);steps[3].classList.toggle('current',!!done);steps[2].querySelector('.check').textContent=done?'✓':'3';steps[3].querySelector('.check').textContent=done?'✓':'4';
   }
@@ -56,15 +56,16 @@
     c.status='submitted';c.dispatchState=needsManual(c)?'awaiting':'dispatched';c.assignee=needsManual(c)?null:'市排水管理处';c.acknowledgement=c.urgency==='特急'?'unread':null;persist();tab='submitted';render();notify(needsManual(c)?'工单已提交，已进入派单员人工判定待办':c.urgency==='特急'?'工单已派出，已记录特急待知晓状态':'工单提交成功，已派至市排水管理处');
   };
   $('#role').setAttribute('aria-expanded','false');
-  $('#rolepop').innerHTML='<strong>切换演示身份</strong><button data-role="受理员">王敏 · 受理员　✓</button><button data-role="派单员">陈立 · 派单员</button><button data-role="值班长">赵刚 · 值班长</button><button data-role="主任">李主任 · 主任</button><hr style="border:0;border-top:1px solid #edf1ed"><small style="color:#8b9a90">可切换受理员与派单员，其他角色待接入</small>';
+  $('#rolepop').innerHTML='<strong>切换演示身份</strong><button data-role="受理员">王敏 · 受理员　✓</button><button data-role="派单员">陈立 · 派单员</button><button data-role="值班长">赵刚 · 值班长</button><button data-role="主任">李主任 · 主任</button><hr style="border:0;border-top:1px solid #edf1ed"><small style="color:#8b9a90">可切换受理员、派单员和值班长，主任待接入</small>';
   const closeRole=()=>{$('#rolepop').style.display='none';$('#role').setAttribute('aria-expanded','false');};
   $('#role').onclick=()=>{const open=$('#rolepop').style.display!=='block';$('#rolepop').style.display=open?'block':'none';$('#role').setAttribute('aria-expanded',String(open));};
-  $('#rolepop').onclick=e=>{const b=e.target.closest('[data-role]');if(!b)return;closeRole();if(['受理员','派单员'].includes(b.dataset.role)){window.dispatchWorkbench.switchRole(b.dataset.role);}else notify(b.dataset.role+'工作台将在后续制作，本次暂不切换');};
+  $('#rolepop').onclick=e=>{const b=e.target.closest('[data-role]');if(!b)return;closeRole();if(['受理员','派单员','值班长'].includes(b.dataset.role)){window.dispatchWorkbench.switchRole(b.dataset.role);}else notify(b.dataset.role+'工作台将在后续制作，本次暂不切换');};
   document.addEventListener('click',e=>{if(!e.target.closest('#role')&&!e.target.closest('#rolepop'))closeRole();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeRole();});
   const reset=document.createElement('button');reset.className='reset';reset.textContent='重新演示';$('.metrics').prepend(reset);
-  reset.onclick=()=>{if(!confirm('将清除本页的编辑和提交进度，恢复 20 条初始来电。是否重新演示？'))return;calls=seed();selected=calls[0].ticket_id;tab='pending';query='';$('.search input').value='';persist();render();notify('已恢复初始演示状态');};
+  reset.onclick=()=>{if(!confirm('将清除本页的编辑和提交进度，恢复 20 条初始来电。是否重新演示？'))return;window.dutyWorkbench.reset();calls=seed();selected=calls[0].ticket_id;tab='pending';query='';$('.search input').value='';persist();render();notify('已恢复初始演示状态');};
   window.receptionBridge={getCalls:()=>calls,persist,render,notify,escape:esc,showCall:(id)=>{query='';$('.search input').value='';selected=id;tab=calls.find(c=>c.ticket_id===id)?.status||'pending';render();},reset:()=>reset.click()};
   render();
   window.dispatchWorkbench.init(window.receptionBridge);
+  window.dutyWorkbench.init(window.receptionBridge);
 })();

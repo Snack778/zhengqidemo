@@ -19,12 +19,12 @@ window.dispatchWorkbench=(()=>{
     $('#dispatch-rows').innerHTML=rows.length?rows.map(c=>`<div class="dispatch-row dispatch-grid"><div><strong>${esc(c.ticket_id)}</strong><small>${esc(c.call_time.slice(5).replace('T',' '))}</small></div><div><p>${esc(c.summary)}</p><small>${esc(c.address_text)}</small></div><div>${esc(c.assignee||'承办职责需人工判定')}</div><div><span class="tag ${manual(c)?'warn':''}">${manual(c)?'待判定':'已派出'}</span></div><button class="dispatch-outline" data-open-ticket="${esc(c.ticket_id)}">${manual(c)?'判定派单':'查看结果'}</button></div>`).join(''):`<div class="dispatch-empty"><strong>${filter?'没有匹配的工单':activeTab==='awaiting'?'暂无待判定工单':'暂无人工派单记录'}</strong>${filter?'请更换工单编号、诉求或地址关键词。':activeTab==='awaiting'?'受理员提交需人工判定的工单后，会同步出现在这里。':'完成判定派单后，可在这里查看承办单位与判定依据。'}${!filter&&activeTab==='awaiting'?'<br><button class="dispatch-outline" id="go-reception">前往受理台 · 体验泵站案例</button><p style="font-size:10px;margin-top:12px">现有案例：LZ260712-0029 · 站前地道泵站疑似停转</p>':''}</div>`;
   }
   function switchRole(next){
-    role=next;$('.content').hidden=next!=='受理员';$('#dispatch-page').hidden=next!=='派单员';
+    role=next;$('#duty-page').hidden=next!=='值班长';$('#duty-nav').hidden=next!=='值班长';$('.content').hidden=next!=='受理员';$('#dispatch-page').hidden=next!=='派单员';
     $('.crumb b').textContent=next==='受理员'?'受理台':'待办';
     $('#role').innerHTML=next==='受理员'?'<span class="avatar">敏</span><span><strong>王敏</strong><small>受理员 · A0317</small></span><span style="color:#829088;margin-left:10px">⌄</span>':'<span class="avatar">立</span><span><strong>陈立</strong><small>派单员 · B0105</small></span><span style="color:#829088;margin-left:10px">⌄</span>';
     $('.nav').innerHTML='<svg><use href="#inbox"/></svg>'+(next==='受理员'?'受理台':'待办')+'<span>0</span>';
     document.querySelectorAll('#rolepop [data-role]').forEach(b=>b.textContent=({受理员:'王敏',派单员:'陈立',值班长:'赵刚',主任:'李主任'}[b.dataset.role])+' · '+b.dataset.role+(b.dataset.role===next?'　✓':''));
-    if(next==='受理员')api.render();else render();
+    if(next==='受理员')api.render();else if(next==='值班长'){window.dutyWorkbench.show();$('#role').innerHTML='<span class="avatar">刚</span><span><strong>赵刚</strong><small>值班长 · C0201</small></span><span style="color:#829088;margin-left:10px">⌄</span>';$('.nav').innerHTML='<svg><use href="#inbox"/></svg>特急待办<span>0</span>';window.dutyWorkbench.updateBadge();}else render();
   }
   function candidates(){
     const esc=api.escape;let list=ruleFilter?rules.filter(r=>[r.id,r.name,r.unit,r.basis].join(' ').includes(ruleFilter)):rules.slice(0,2);
