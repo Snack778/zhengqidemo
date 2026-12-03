@@ -1,6 +1,6 @@
 (() => {
   const $ = s => document.querySelector(s);
-  const seed = () => window.RECEPTION_CALLS.map(c => ({...structuredClone(c.answer), text:c.text, status:'pending', ...(c.call_id === 'LZ260712-0032' ? {urgency:'特急'} : {})}));
+  const seed = () => window.RECEPTION_CALLS.map(c => ({...structuredClone(c.answer), text:c.text, status:'pending', ...(c.call_id==='LZ260712-0043'?{status:'submitted',dispatchState:'awaiting',assignee:null}:{}), ...(c.call_id === 'LZ260712-0032' ? {urgency:'特急'} : {})}));
   let calls = seed(), selected = calls[0].ticket_id, tab = 'pending', query = '';
   const toast = $('#toast');
   toast.setAttribute('role','status');
@@ -11,12 +11,14 @@
   const cats={'PS-02-02':'下穿通道和隧道积水','PS-02-01':'道路积水'};
   inputs.forEach((el,i)=> { el.id='field-'+keys[i]; el.setAttribute('aria-label',labels[i]); el.previousElementSibling.htmlFor=el.id; });
   inputs[1].replaceChildren(...Object.entries(cats).map(([v,t])=>new Option(t,v)));
-  const needsManual=c=>c.ticket_id==='LZ260712-0029';
+  const needsManual=c=>['LZ260712-0029','LZ260712-0043'].includes(c.ticket_id);
   const dispatchLabel=c=>c.dispatchState==='awaiting'?'待派单员判定':'已派至'+(c.assignee||'市排水管理处');
   const current=()=>calls.find(c=>c.ticket_id===selected);
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function persist(){try{localStorage.setItem('tianshu-reception-v1',JSON.stringify(calls));}catch{notify('当前浏览器无法保存进度，刷新后将恢复初始数据');}}
   try { const saved=JSON.parse(localStorage.getItem('tianshu-reception-v1')); if(Array.isArray(saved)&&saved.length===calls.length&&saved.every((c,i)=>c.ticket_id===calls[i].ticket_id&&['pending','submitted'].includes(c.status))) calls=saved; } catch {}
+  // v2 preserves existing progress while introducing the pre-submitted demonstration ticket.
+  try { if(!localStorage.getItem('tianshu-dispatch-seed-v2')){const fixed=calls.find(c=>c.ticket_id==='LZ260712-0043');if(fixed.status==='pending'){fixed.status='submitted';fixed.dispatchState='awaiting';fixed.assignee=null;}persist();localStorage.setItem('tianshu-dispatch-seed-v2','1');} } catch {}
   function clearErrors(){document.querySelectorAll('.error').forEach(e=>e.remove());inputs.forEach(e=>{e.classList.remove('invalid');e.removeAttribute('aria-invalid');});}
   function renderList(){
     const pending=calls.filter(c=>c.status==='pending').length;
@@ -62,7 +64,7 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeRole();});
   const reset=document.createElement('button');reset.className='reset';reset.textContent='重新演示';$('.metrics').prepend(reset);
   reset.onclick=()=>{if(!confirm('将清除本页的编辑和提交进度，恢复 20 条初始来电。是否重新演示？'))return;calls=seed();selected=calls[0].ticket_id;tab='pending';query='';$('.search input').value='';persist();render();notify('已恢复初始演示状态');};
-  window.receptionBridge={getCalls:()=>calls,persist,render,notify,escape:esc,reset:()=>reset.click()};
+  window.receptionBridge={getCalls:()=>calls,persist,render,notify,escape:esc,showCall:(id)=>{query='';$('.search input').value='';selected=id;tab=calls.find(c=>c.ticket_id===id)?.status||'pending';render();},reset:()=>reset.click()};
   render();
   window.dispatchWorkbench.init(window.receptionBridge);
 })();
